@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engineering Design 4 — Team A4</title>
+    <style>
+        :root {
+            --darkred: #740A03;
+            --red:     #C3110C;
+            --orange:  #E6501B;
+            --bg:      #050101;
+            --bg2:     #0C0302;
+            --card:    #160604;
+            --border:  rgba(230,80,27,.16);
+            --border2: rgba(195,17,12,.22);
+            --text:    #F0D8D0;
+            --dim:     rgba(240,216,208,.5);
+            --gold:    #FFB347;
+            --green:   #00FF88;
+            --F: "Times New Roman", Times, serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--F);
+            overflow-x: hidden;
+            cursor: none;
+            min-height: 100vh;
+        }
+
+        /* --- Background Effects --- */
+        .scanline {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1000;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.1) 2px,
+                rgba(0, 0, 0, 0.1) 4px
+            );
+        }
+
+        .math-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .msym {
+            position: absolute;
+            font-style: italic;
+            font-family: var(--F);
+            color: rgba(230, 80, 27, 0.2);
+            user-select: none;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* --- Custom Cursor --- */
+        #cursor {
+            position: fixed;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--orange);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, border-color 0.3s;
+        }
+
+        #cdot {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--orange);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+
+        .cursor-hover #cursor {
+            width: 44px;
+            height: 44px;
+            border-color: var(--red);
+        }
+
+        /* --- Navbar --- */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: rgba(5, 1, 1, 0.94);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 5%;
+            z-index: 900;
+        }
+
+        nav::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--red), var(--orange), transparent);
+            opacity: 0.4;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .nav-left img {
+            width: 34px;
+            height: 34px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+
+        .nav-left span {
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        /* --- Hero Section --- */
+        .page-hero {
+            position: relative;
+            min-height: 44vh;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-end;
+            padding: 100px 5% 50px;
+            overflow: hidden;
+        }
+
+        .page-hero-bg {
+            position: absolute;
+            inset: 0;
+            background-color: var(--bg2);
+            /* Placeholder for image */
+            opacity: 0.2;
+            z-index: 0;
+        }
+
+        .page-hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(5, 1, 1, 0.9), rgba(40, 9, 5, 0.8));
+            z-index: 1;
+        }
+
+        .page-hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(195, 17, 12, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(195, 17, 12, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 1;
+        }
+
+        .page-hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .badge {
+            display: inline-block;
+            border: 1px solid var(--border2);
+            border-radius: 100px;
+            padding: 5px 14px;
+            font-size: 0.9rem;
+            color: var(--orange);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.8rem);
+            font-weight: bold;
+            line-height: 1.1;
+            margin-bottom: 0.8rem;
+        }
+
+        h1 span {
+            background: linear-gradient(90deg, var(--orange), var(--red));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            color: var(--dim);
+            max-width: 550px;
+            line-height: 1.7;
+        }
+
+        /* --- Body Section --- */
+        .content-section {
+            padding: 80px 5%;
+            min-height: 200px;
+        }
+
+        /* --- Navigation Button --- */
+        .nav-btn-container {
+            padding: 40px 5%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .pg-btn {
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            padding: 10px 20px;
+            font-family: var(--F);
+            color: var(--dim);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .pg-btn:hover {
+            border-color: var(--orange);
+            color: var(--orange);
+            box-shadow: 0 0 15px rgba(230, 80, 27, 0.2);
+        }
+
+        /* --- Animations --- */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: all 0.8s ease-out;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100vh); opacity: 0; }
+        }
+
+        /* --- Chart Styles --- */
+        .chart-container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 40px auto;
+            background: rgba(22, 6, 4, 0.6);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            overflow-x: auto;
+        }
+
+        .topic-header {
+            margin-bottom: 2rem;
+            border-left: 4px solid var(--orange);
+            padding-left: 20px;
+        }
+
+        .topic-header h2 {
+            font-size: 2.2rem;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .mermaid {
+            background: transparent !important;
+            display: flex;
+            justify-content: center;
+            font-size: 18px;
+            font-family: var(--F);
+        }
+
+        .mermaid text {
+            font-size: 18px !important;
+            font-family: var(--F) !important;
+        }
+
+        .mermaid .node label {
+            font-size: 18px !important;
+            font-family: var(--F) !important;
+        }
+
+        /* --- Table Styles --- */
+        .table-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 40px auto;
+            overflow-x: auto;
+            background: rgba(22, 6, 4, 0.4);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--text);
+            font-family: var(--F);
+            font-size: 1.2rem;
+        }
+
+        th, td {
+            padding: 18px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--orange);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: bold;
+            border-bottom: 2px solid var(--orange);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            color: var(--orange);
+            background: rgba(195, 17, 12, 0.05);
+        }
+
+        td:first-child, th:first-child {
+            width: 120px;
+            text-align: center;
+            border-right: 1px solid var(--border);
+        }
+
+        /* --- Interaction Tables --- */
+        .interaction-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 30px;
+            margin: 40px auto;
+        }
+
+        .interaction-card {
+            background: rgba(22, 6, 4, 0.3);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .interaction-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--orange);
+        }
+
+        .interaction-card table {
+            font-size: 1.1rem;
+        }
+
+        .interaction-card th {
+            font-size: 1rem;
+            color: var(--text);
+            border-bottom: 2px solid var(--border2);
+        }
+
+        .interaction-card th:first-child {
+            color: var(--red);
+            font-weight: 900;
+            font-size: 1.2rem;
+            text-align: left;
+        }
+
+        .interaction-card td {
+            text-align: center;
+            padding: 12px;
+        }
+
+        .interaction-card td:first-child {
+            text-align: left;
+            font-weight: bold;
+            width: 140px;
+        }
+
+        .check {
+            color: var(--green);
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        .content-img {
+            display: block;
+            max-width: 100%;
+            margin: 30px auto;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .content-img:hover {
+            transform: scale(1.02);
+            border-color: var(--orange);
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                primaryColor: '#740A03',
+                primaryTextColor: '#F0D8D0',
+                primaryBorderColor: '#E6501B',
+                lineColor: '#E6501B',
+                secondaryColor: '#160604',
+                tertiaryColor: '#0C0302',
+                fontSize: '18px',
+                fontFamily: '"Times New Roman", Times, serif'
+            },
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis',
+                nodeSpacing: 60,
+                rankSpacing: 100,
+                padding: 20
+            }
+        });
+    </script>
+</head>
+<body>
+
+    <div class="scanline"></div>
+    <div class="math-bg" id="mathBg"></div>
+
+    <div id="cursor"></div>
+    <div id="cdot"></div>
+
+    <nav>
+        <a href="index.html" class="nav-left">
+            <img src="photos/kle logo.png" alt="KLE Logo">
+            <span>TEAM A4 · 2025</span>
+        </a>
+    </nav>
+
+    <section class="page-hero">
+        <div class="page-hero-bg"></div>
+        <div class="page-hero-overlay"></div>
+        <div class="page-hero-grid"></div>
+        <div class="page-hero-content reveal">
+            <div class="badge">TEAM A4 · 2025</div>
+            <h1>ENGINEERING <span>DESIGN 4</span></h1>
+            <p class="subtitle">Exploring Functional Clustering and System Architecture for the Multi Hacksaw Cutting Machine.</p>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="topic-header reveal">
+            <h2>Functional Clustering</h2>
+        </div>
+
+        <div class="chart-container reveal">
+            <img src="photos/Clustering.png" alt="Functional Clustering" class="content-img">
+            <div class="mermaid">
+graph TD
+    main["Multi Hacksaw Cutting Machine"]
+    style main fill:#000,color:#fff,stroke:#E6501B,stroke-width:2px
+
+    sub1["Sub-System 01<br/>Metal Holding"]
+    style sub1 fill:#008000,color:#fff,stroke:#fff,stroke-width:2px
+    sub2["Sub-System 02<br/>Cutting Mechanism"]
+    style sub2 fill:#add8e6,color:#000,stroke:#000,stroke-width:2px
+    sub3["Sub-System 03<br/>Power System"]
+    style sub3 fill:#ffa500,color:#000,stroke:#000,stroke-width:2px
+    sub4["Sub-System 04<br/>Safety & Indication"]
+    style sub4 fill:#808080,color:#fff,stroke:#fff,stroke-width:2px
+
+    main --> sub1
+    main --> sub2
+    main --> sub3
+    main --> sub4
+
+    sub1 --> s11["Sense Metal"]
+    sub1 --> s12["Hold Metal"]
+    sub1 --> s13["Align Metal"]
+    sub1 --> s14["Release Metal"]
+
+    sub2 --> s21["Fix Blade"]
+    sub2 --> s22["Move Blade"]
+    sub2 --> s23["Cut Metals"]
+    sub2 --> s24["Control Speed"]
+    sub2 --> s25["Reduce Vibration"]
+
+    sub3 --> s31["Power Supply"]
+    sub3 --> s32["Start/Stop"]
+    sub3 --> s33["Control Motor"]
+
+    sub4 --> s41["Blade Guard"]
+    sub4 --> s42["Emergency Stop"]
+    sub4 --> s43["Completion Indication"]
+
+    %% Node styling for leaf nodes
+    classDef leaf fill:#160604,color:#F0D8D0,stroke:#C3110C,stroke-width:1px;
+    class s11,s12,s13,s14,s21,s22,s23,s24,s25,s31,s32,s33,s41,s42,s43 leaf;
+            </div>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="topic-header reveal">
+            <h2>Subsystem List</h2>
+        </div>
+
+        <div class="table-container reveal">
+            <img src="photos/Subsystem.png" alt="Subsystem List" class="content-img">
+            <table>
+                <thead>
+                    <tr>
+                        <th>SL. No.</th>
+                        <th>Subsystem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>Metal Holding</td>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>Cutting Mechanism</td>
+                    </tr>
+                    <tr>
+                        <td>3</td>
+                        <td>Power System</td>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>Safety & Indication</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="topic-header reveal">
+            <h2>Interaction Details</h2>
+        </div>
+
+        <div class="interaction-grid reveal">
+            <img src="photos/Interaction Details.png" alt="Interaction Details" class="content-img" style="grid-column: 1 / -1;">
+            <!-- Table 1: Metal Holding -->
+            <div class="interaction-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Metal Holding</th>
+                            <th>Cutting</th>
+                            <th>Power System</th>
+                            <th>Safety</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Spatial</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Data</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Material</td>
+                            <td class="check">✓</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table 2: Cutting Mechanism -->
+            <div class="interaction-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Cutting Mechanism</th>
+                            <th>Metal Holding</th>
+                            <th>Power System</th>
+                            <th>Safety</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Spatial</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Data</td>
+                            <td class="dash">-</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Material</td>
+                            <td class="check">✓</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table 3: Power System -->
+            <div class="interaction-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Power System</th>
+                            <th>Metal Holding</th>
+                            <th>Cutting</th>
+                            <th>Safety</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Spatial</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Data</td>
+                            <td class="dash">-</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Material</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Table 4: Safety & Indication -->
+            <div class="interaction-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Safety & Indication</th>
+                            <th>Metal Holding</th>
+                            <th>Cutting</th>
+                            <th>Power System</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Spatial</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Data</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                            <td class="check">✓</td>
+                        </tr>
+                        <tr>
+                            <td>Material</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                            <td class="dash">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <div class="nav-btn-container reveal">
+        <a href="pg8.html" class="pg-btn">Mechanism →</a>
+    </div>
+
+    <script>
+        // Custom Cursor with Lerp
+        const cursor = document.getElementById('cursor');
+        const cdot = document.getElementById('cdot');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            // Dot follows exactly
+            cdot.style.left = mouseX + 'px';
+            cdot.style.top = mouseY + 'px';
+        });
+
+        function animateCursor() {
+            // Ring lags behind with lerp 0.13
+            let lerp = 0.13;
+            cursorX += (mouseX - cursorX) * lerp;
+            cursorY += (mouseY - cursorY) * lerp;
+
+            cursor.style.left = cursorX + 'px';
+            cursor.style.top = cursorY + 'px';
+
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // Bubble Sound & Cursor Growth
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playBubbleSound() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(650, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(130, audioCtx.currentTime + 0.13);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.13);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.13);
+        }
+
+        const interactiveElements = document.querySelectorAll('a, button, .pg-btn');
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                document.body.classList.add('cursor-hover');
+                playBubbleSound();
+            });
+            el.addEventListener('mouseleave', () => {
+                document.body.classList.remove('cursor-hover');
+            });
+        });
+
+        // Floating Math Symbols
+        const mathBg = document.getElementById('mathBg');
+        const symbols = ['F = ma', 'E = mc²', 'π', 'Σ', '∫ f dx', 'λ', 'PV = nRT', 'τ'];
+        
+        function spawnSymbol(isInitial = false) {
+            const span = document.createElement('span');
+            span.className = 'msym';
+            span.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+            
+            const left = Math.random() * 100;
+            const duration = 14 + Math.random() * 16;
+            const size = 0.8 + Math.random() * 1.5;
+            const opacity = 0.1 + Math.random() * 0.2;
+
+            span.style.left = left + '%';
+            span.style.fontSize = size + 'rem';
+            span.style.color = `rgba(${200 + Math.random() * 55}, ${80 + Math.random() * 50}, 27, ${opacity})`;
+            
+            if (isInitial) {
+                // Pre-seeded symbols can start at different heights
+                const initialY = Math.random() * -100;
+                span.style.bottom = initialY + 'vh';
+            } else {
+                span.style.bottom = '-10vh';
+            }
+
+            span.style.animation = `floatUp ${duration}s linear forwards`;
+            mathBg.appendChild(span);
+
+            setTimeout(() => span.remove(), duration * 1000);
+        }
+
+        // Initial 10 pre-seeded symbols
+        for (let i = 0; i < 10; i++) {
+            spawnSymbol(true);
+        }
+        // Spawn every 900ms
+        setInterval(spawnSymbol, 900);
+
+        // Reveal Animation System
+        const observerOptions = {
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>

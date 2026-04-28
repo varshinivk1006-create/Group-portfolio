@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanism — Team A4</title>
+    <style>
+        :root {
+            --darkred: #740A03;
+            --red:     #C3110C;
+            --orange:  #E6501B;
+            --bg:      #050101;
+            --bg2:     #0C0302;
+            --card:    #160604;
+            --border:  rgba(230,80,27,.16);
+            --border2: rgba(195,17,12,.22);
+            --text:    #F0D8D0;
+            --dim:     rgba(240,216,208,.5);
+            --gold:    #FFB347;
+            --green:   #00FF88;
+            --F: "Times New Roman", Times, serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--F);
+            overflow-x: hidden;
+            cursor: none;
+            min-height: 100vh;
+        }
+
+        /* --- Background Effects --- */
+        .scanline {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1000;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.1) 2px,
+                rgba(0, 0, 0, 0.1) 4px
+            );
+        }
+
+        .math-bg {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .msym {
+            position: absolute;
+            font-style: italic;
+            font-family: var(--F);
+            color: rgba(230, 80, 27, 0.2);
+            user-select: none;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* --- Custom Cursor --- */
+        #cursor {
+            position: fixed;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--orange);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, border-color 0.3s;
+        }
+
+        #cdot {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: var(--orange);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+
+        .cursor-hover #cursor {
+            width: 44px;
+            height: 44px;
+            border-color: var(--red);
+        }
+
+        /* --- Navbar --- */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            background: rgba(5, 1, 1, 0.94);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 5%;
+            z-index: 900;
+        }
+
+        nav::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--red), var(--orange), transparent);
+            opacity: 0.4;
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
+        }
+
+        .nav-left img {
+            width: 34px;
+            height: 34px;
+            border-radius: 5px;
+            object-fit: cover;
+        }
+
+        .nav-left span {
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        /* --- Hero Section --- */
+        .page-hero {
+            position: relative;
+            min-height: 44vh;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-end;
+            padding: 100px 5% 50px;
+            overflow: hidden;
+        }
+
+        .page-hero-bg {
+            position: absolute;
+            inset: 0;
+            background-color: var(--bg2);
+            opacity: 0.2;
+            z-index: 0;
+        }
+
+        .page-hero-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(5, 1, 1, 0.9), rgba(40, 9, 5, 0.8));
+            z-index: 1;
+        }
+
+        .page-hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                linear-gradient(rgba(195, 17, 12, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(195, 17, 12, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 1;
+        }
+
+        .page-hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .badge {
+            display: inline-block;
+            border: 1px solid var(--border2);
+            border-radius: 100px;
+            padding: 5px 14px;
+            font-size: 0.9rem;
+            color: var(--orange);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.8rem);
+            font-weight: bold;
+            line-height: 1.1;
+            margin-bottom: 0.8rem;
+        }
+
+        h1 span {
+            background: linear-gradient(90deg, var(--orange), var(--red));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--dim);
+            max-width: 650px;
+            line-height: 1.7;
+            margin-top: 10px;
+        }
+
+        /* --- Content Layout --- */
+        .mech-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 60px;
+        }
+
+        .section-title {
+            font-size: 2rem;
+            color: var(--orange);
+            margin-bottom: 25px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            border-left: 4px solid var(--red);
+            padding-left: 20px;
+        }
+
+        .info-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 40px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .info-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(195, 17, 12, 0.1);
+            border-color: var(--border2);
+        }
+
+        .info-text {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            color: var(--text);
+            margin-bottom: 30px;
+        }
+
+        .component-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .comp-item {
+            background: rgba(230, 80, 27, 0.05);
+            border: 1px solid rgba(230, 80, 27, 0.1);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .comp-item:hover {
+            background: rgba(230, 80, 27, 0.1);
+            border-color: var(--orange);
+        }
+
+        .comp-name {
+            display: block;
+            font-size: 1.3rem;
+            color: var(--gold);
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .comp-desc {
+            font-size: 0.95rem;
+            color: var(--dim);
+        }
+
+        /* --- Image Gallery --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .gallery-item {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            aspect-ratio: 4/3;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .gallery-item:hover img {
+            transform: scale(1.1);
+        }
+
+        /* --- Video Styles --- */
+        .video-container {
+            width: 100%;
+            margin-top: 25px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: #000;
+        }
+
+        .content-video {
+            width: 100%;
+            display: block;
+            border-radius: 8px;
+        }
+
+        .app-box {
+            border-top: 1px solid var(--border);
+            padding-top: 30px;
+            margin-top: 30px;
+        }
+
+        .app-title {
+            color: var(--gold);
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-grid {
+                grid-template-columns: 1fr;
+            }
+            .info-card {
+                padding: 25px;
+            }
+        }
+
+        /* --- Body Section --- */
+        .content-section {
+            padding: 80px 5%;
+            min-height: 200px;
+        }
+
+        /* --- Navigation Button --- */
+        .nav-btn-container {
+            padding: 40px 5%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .pg-btn {
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            padding: 10px 20px;
+            font-family: var(--F);
+            color: var(--dim);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .pg-btn:hover {
+            border-color: var(--orange);
+            color: var(--orange);
+            box-shadow: 0 0 15px rgba(230, 80, 27, 0.2);
+        }
+
+        /* --- Animations --- */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            transition: all 0.8s ease-out;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100vh); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanline"></div>
+    <div class="math-bg" id="mathBg"></div>
+
+    <div id="cursor"></div>
+    <div id="cdot"></div>
+
+    <nav>
+        <a href="index.html" class="nav-left">
+            <img src="photos/kle logo.png" alt="KLE Logo">
+            <span>TEAM A4 · 2025</span>
+        </a>
+    </nav>
+
+    <section class="page-hero">
+        <div class="page-hero-bg"></div>
+        <div class="page-hero-overlay"></div>
+        <div class="page-hero-grid"></div>
+        <div class="page-hero-content reveal">
+            <div class="badge">Portfolio — Section 8</div>
+            <h1><span>Mechanism</span></h1>
+            <p class="subtitle">Exploring the fundamental systems of rigid bodies, joints, and kinematic links that drive mechanical motion.</p>
+        </div>
+    </section>
+
+    <section class="content-section">
+        <div class="mech-container">
+            
+            <!-- Section 1: Basic Linkage Mechanism -->
+            <div class="info-card reveal">
+                <h2 class="section-title">1. Basic Linkage Mechanism</h2>
+                <p class="info-text" style="font-size: 1.1rem; color: var(--gold); margin-bottom: 10px;">Definition & Components</p>
+                <p class="info-text">
+                    A basic linkage mechanism is a system of rigid bodies (links) connected by joints to transfer motion and force in a desired way. It helps convert one type of motion into another, such as rotary motion into linear motion.
+                </p>
+
+                <div class="component-grid">
+                    <div class="comp-item">
+                        <span class="comp-name">Links</span>
+                        <span class="comp-desc">Rigid parts</span>
+                    </div>
+                    <div class="comp-item">
+                        <span class="comp-name">Joints</span>
+                        <span class="comp-desc">Connections allowing movement</span>
+                    </div>
+                    <div class="comp-item">
+                        <span class="comp-name">Frame</span>
+                        <span class="comp-desc">Fixed part</span>
+                    </div>
+                    <div class="comp-item">
+                        <span class="comp-name">Coupler</span>
+                        <span class="comp-desc">Connects links</span>
+                    </div>
+                </div>
+
+                <div class="gallery-grid">
+                    <div class="gallery-item">
+                        <img src="photos/BASIC LINKAGE MECHANISM 1.jpeg" alt="Linkage Mechanism Image 1">
+                    </div>
+                    <div class="gallery-item">
+                        <img src="photos/BASIC LINKAGE MECHANISM 2.jpeg" alt="Linkage Mechanism Image 2">
+                    </div>
+                    <div class="gallery-item">
+                        <img src="photos/BASIC LINKAGE MECHANISM.png" alt="Linkage Mechanism Image 3">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Applications -->
+            <div class="info-card reveal">
+                <h2 class="section-title">2. Real-Life Applications</h2>
+                <div class="app-box">
+                    <h3 class="app-title">Bicycle Pedal System</h3>
+                    <p class="info-text" style="font-size: 1.1rem; color: var(--dim);">
+                        When you push the pedal (input), the links and joints work together to turn the wheel (output). That coordinated movement is made possible by a linkage mechanism.
+                    </p>
+                </div>
+                
+                <div class="app-box">
+                    <h3 class="app-title">Four Bar Mechanisms</h3>
+                    <p class="info-text" style="font-size: 1.1rem; color: var(--dim);">
+                        Common configurations include: <span style="color: var(--gold);">Crank rocker</span>, <span style="color: var(--gold);">Double crank</span>, or <span style="color: var(--gold);">Double rocker</span> systems.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Section 3: Crank Slider Mechanisms -->
+            <div class="info-card reveal">
+                <h2 class="section-title">3. Crank Slider Mechanisms</h2>
+                <p class="info-text">
+                    A crank-slider mechanism is a four-bar linkage that converts rotational motion into linear motion, or vice versa. It consists of a crank (rotating part), a slider (reciprocating part), and a connecting rod (coupler).
+                </p>
+                <div class="video-container">
+                    <video autoplay muted loop playsinline class="content-video">
+                        <source src="VIDEO .mp4" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            </div>
+
+            <!-- Section 4: Some Types Of Mechanism -->
+            <div class="info-card reveal">
+                <h2 class="section-title">Some Types Of Mechanism:</h2>
+                
+                <div class="app-box" style="border: none; margin-top: 0; padding-top: 0;">
+                    <h3 class="app-title" style="font-size: 1.8rem; margin-bottom: 20px;">1. GEAR MECHANISM:</h3>
+                    <p class="info-text">
+                        A gear mechanism is made of wheels with teeth that fit into each other. When one gear turns, it makes the other gear turn as well. It’s a simple way to transfer motion and power, and it can also change how fast something moves or how much force it has. We’ll commonly see gears in things like bicycles, clocks, and vehicles.
+                    </p>
+                    
+                    <div class="gallery-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-bottom: 30px;">
+                        <div class="gallery-item">
+                            <img src="photos/gear mechanism .jpeg" alt="Gear Mechanism Image 1">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/gear mechanism 2.jpeg" alt="Gear Mechanism Image 2">
+                        </div>
+                    </div>
+
+                    <div class="video-container">
+                        <video autoplay muted loop playsinline class="content-video">
+                            <source src="photos/Gear box.mp4" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                        <div style="padding: 10px; text-align: center; color: var(--gold); font-size: 0.9rem; letter-spacing: 2px;">GEAR BOX SIMULATION</div>
+                    </div>
+                </div>
+
+                <!-- 2. CONVEYER BELT MECHANISM -->
+                <div class="app-box">
+                    <h3 class="app-title" style="font-size: 1.8rem; margin-bottom: 20px;">2. CONVEYER BELT MECHANISM:</h3>
+                    <p class="info-text">
+                        A conveyor belt is a moving belt that carries objects from one place to another. It runs over rollers and is powered by a motor. Instead of people carrying items, the belt does the work automatically. This is why conveyor belts are widely used in factories, airports, and warehouses.
+                    </p>
+                    <div class="gallery-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+                        <div class="gallery-item">
+                            <img src="photos/conver belt.jpeg" alt="Conveyor Belt Image 1">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/conveyor belt.jpeg" alt="Conveyor Belt Image 2">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/Thread mill types .jpeg" alt="Thread Mill Types">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/Thread mill 2 .jpeg" alt="Thread Mill 2">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. BELT PULLEY MECHANISM -->
+                <div class="app-box">
+                    <h3 class="app-title" style="font-size: 1.8rem; margin-bottom: 20px;">3. BELT PULLEY MECHANISM:</h3>
+                    <p class="info-text">
+                        This mechanism uses a belt and two or more pulleys to transfer motion. When one pulley rotates, it moves the belt, which then turns the other pulley. It’s a simple and effective way to send power from one place to another, especially when the parts are not very close to each other.
+                    </p>
+                    <div class="gallery-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+                        <div class="gallery-item">
+                            <img src="photos/rotation mechm.jpeg" alt="Rotation Mechanism">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/belt_pulley_1.png" alt="Belt Pulley Simulation 1">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/belt_pulley_2.png" alt="Belt Pulley Simulation 2">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. LEAD SCREW MECHANISM -->
+                <div class="app-box">
+                    <h3 class="app-title" style="font-size: 1.8rem; margin-bottom: 20px;">4. LEAD SCREW MECHANISM:</h3>
+                    <p class="info-text">
+                        A lead screw mechanism helps convert turning motion into straight-line motion. It works using a screw and a nut. When the screw rotates, the nut moves forward or backward along it. This system is useful when precise movement is needed, like in machines or tools.
+                    </p>
+                    <div class="gallery-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+                        <div class="gallery-item">
+                            <img src="photos/up and down .jpeg" alt="Lead Screw Application 1">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/glass up and down .jpeg" alt="Lead Screw Application 2">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/glass up and down 2.jpeg" alt="Lead Screw Application 3">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/LEAD SCREW.png" alt="Lead Screw Diagram 1">
+                        </div>
+                        <div class="gallery-item">
+                            <img src="photos/LEAD SCREW 2.png" alt="Lead Screw Diagram 2">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </section>
+
+    <div class="nav-btn-container reveal">
+        <a href="pg9.html" class="pg-btn">Virtual Implementation →</a>
+    </div>
+
+    <script>
+        // Custom Cursor with Lerp
+        const cursor = document.getElementById('cursor');
+        const cdot = document.getElementById('cdot');
+        let mouseX = 0, mouseY = 0;
+        let cursorX = 0, cursorY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            cdot.style.left = mouseX + 'px';
+            cdot.style.top = mouseY + 'px';
+        });
+
+        function animateCursor() {
+            let lerp = 0.13;
+            cursorX += (mouseX - cursorX) * lerp;
+            cursorY += (mouseY - cursorY) * lerp;
+            cursor.style.left = cursorX + 'px';
+            cursor.style.top = cursorY + 'px';
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        // Bubble Sound
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playBubbleSound() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(650, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(130, audioCtx.currentTime + 0.13);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.13);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.13);
+        }
+
+        const interactiveElements = document.querySelectorAll('a, button, .pg-btn');
+        interactiveElements.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                document.body.classList.add('cursor-hover');
+                playBubbleSound();
+            });
+            el.addEventListener('mouseleave', () => {
+                document.body.classList.remove('cursor-hover');
+            });
+        });
+
+        // Floating Math Symbols
+        const mathBg = document.getElementById('mathBg');
+        const symbols = ['F = ma', 'E = mc²', 'π', 'Σ', '∫ f dx', 'λ', 'PV = nRT', 'τ'];
+        
+        function spawnSymbol(isInitial = false) {
+            const span = document.createElement('span');
+            span.className = 'msym';
+            span.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+            const left = Math.random() * 100;
+            const duration = 14 + Math.random() * 16;
+            const size = 0.8 + Math.random() * 1.5;
+            const opacity = 0.1 + Math.random() * 0.2;
+            span.style.left = left + '%';
+            span.style.fontSize = size + 'rem';
+            span.style.color = `rgba(${200 + Math.random() * 55}, ${80 + Math.random() * 50}, 27, ${opacity})`;
+            if (isInitial) { span.style.bottom = Math.random() * -100 + 'vh'; } 
+            else { span.style.bottom = '-10vh'; }
+            span.style.animation = `floatUp ${duration}s linear forwards`;
+            mathBg.appendChild(span);
+            setTimeout(() => span.remove(), duration * 1000);
+        }
+
+        for (let i = 0; i < 10; i++) spawnSymbol(true);
+        setInterval(spawnSymbol, 900);
+
+        // Reveal Animation
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
